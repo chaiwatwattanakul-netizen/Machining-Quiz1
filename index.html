@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>แบบทดสอบ: การตัดเฉือนด้วยเครื่องมือกล</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Kanit', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background-attachment: fixed;
+        }
+        .option-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .option-btn:active:not(:disabled) {
+            transform: scale(0.97);
+        }
+        .option-btn:disabled {
+            cursor: default;
+        }
+        /* Custom Scrollbar for mobile */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); border-radius: 10px; }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 py-6 px-4 flex justify-center items-center">
+
+    <div id="app" class="w-full max-w-3xl bg-white/95 backdrop-blur-lg rounded-[2rem] shadow-2xl p-5 md:p-10 relative overflow-hidden">
+        
+        <!-- Header -->
+        <div class="text-center mb-6 border-b border-slate-200/60 pb-5">
+            <h1 class="text-2xl md:text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-purple-600 to-pink-500 mb-2">🚀 แบบทดสอบวิศวกรการผลิต: การตัดเฉือนและเครื่องมือกล</h1>
+            <p class="text-slate-500 text-sm md:text-base font-medium">จัดเต็ม 70 ข้อ | เจาะลึกมุมมีด CNC หล่อเย็น วัสดุ 🛠️</p>
+        </div>
+
+        <!-- Quiz Container -->
+        <div id="quiz-container">
+            <!-- Progress Bar -->
+            <div class="mb-6">
+                <div class="flex justify-between text-sm font-semibold text-slate-500 mb-2">
+                    <span id="progress-text" class="bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-xs">ข้อที่ 1 / 70</span>
+                    <span id="score-text" class="text-pink-500 hidden">คะแนน: 0</span>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-3 shadow-inner">
+                    <div id="progress-bar" class="bg-gradient-to-r from-purple-500 to-pink-500 h-3 rounded-full transition-all duration-500 ease-out shadow-md" style="width: 2%"></div>
+                </div>
+            </div>
+
+            <!-- Question Area -->
+            <div class="mb-6">
+                <h2 id="question-text" class="text-lg md:text-2xl font-semibold mb-6 text-slate-800 leading-snug"></h2>
+                
+                <!-- Options -->
+                <div id="options-container" class="space-y-3">
+                    <!-- Options injected via JS -->
+                </div>
+            </div>
+
+            <!-- Feedback Area -->
+            <div id="feedback-area" class="hidden mb-6 p-4 rounded-2xl text-center font-bold animate-pulse shadow-sm text-lg md:text-xl">
+                <!-- Feedback text injected via JS -->
+            </div>
+
+            <!-- Controls -->
+            <div class="flex justify-between items-center border-t border-slate-200/60 pt-6">
+                <button id="prev-btn" onclick="prevQuestion()" class="px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-2xl font-semibold transition-all active:scale-95 hidden">
+                    &larr; กลับ
+                </button>
+                <div class="flex-grow"></div>
+                <button id="next-btn" onclick="nextQuestion()" class="px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-2xl font-semibold shadow-lg shadow-purple-500/30 transition-all active:scale-95 hidden">
+                    ลุยต่อ! &rarr;
+                </button>
+                <button id="finish-btn" onclick="showSummary()" class="px-6 py-3 bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white rounded-2xl font-semibold shadow-lg shadow-pink-500/30 transition-all active:scale-95 hidden">
+                    ดูผลลัพธ์ 🎯
+                </button>
+            </div>
+        </div>
+
+        <!-- Summary Container -->
+        <div id="summary-container" class="hidden text-center">
+            <h2 class="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-pink-500 mb-4">คะแนนของคุณมาแล้ว! 🎉</h2>
+            <div class="w-40 h-40 md:w-48 md:h-48 mx-auto rounded-full border-8 border-purple-100 bg-white flex items-center justify-center mb-6 shadow-xl relative">
+                <div class="text-5xl md:text-6xl font-black text-purple-600">
+                    <span id="final-score">0</span><span class="text-2xl md:text-3xl text-slate-300">/70</span>
+                </div>
+            </div>
+            
+            <p id="summary-message" class="text-lg md:text-xl font-medium mb-8 px-4"></p>
+
+            <button onclick="restartQuiz()" class="px-8 py-4 bg-gradient-to-r from-purple-600 to-pink-500 hover:from-purple-700 hover:to-pink-600 text-white rounded-2xl font-bold shadow-xl shadow-purple-500/40 transition-all active:scale-95 text-lg w-full md:w-auto">
+                🔄 เล่นอีกรอบ
+            </button>
+        </div>
+
+    </div>
+
+<script>
+    // ข้อมูลคำถาม 50 ข้อ
+    const questions = [
+        // หมวด: วัสดุเครื่องมือตัด (Tool Materials)
+        { q: "1. วัสดุเครื่องมือตัดชนิดใดที่สูญเสียความแข็งได้ง่ายที่สุดเมื่อเกิดความร้อน?", options: ["เหล็กกล้าคาร์บอนสูง (High Carbon Steel)", "เหล็กกล้าความเร็วสูง (HSS)", "คาร์ไบด์ (Carbide)", "เซรามิก (Ceramic)"], ans: 0 },
+        { q: "2. HSS ย่อมาจากคำว่าอะไร?", options: ["High Strength Steel", "High Speed Steel", "Hardness Standard Steel", "Heavy Speed Steel"], ans: 1 },
+        { q: "3. ธาตุผสมหลักใน HSS ที่ช่วยรักษาความแข็งที่อุณหภูมิสูง (Red Hardness) คืออะไร?", options: ["คาร์บอน (Carbon)", "นิกเกิล (Nickel)", "ทังสเตน (Tungsten)", "ทองแดง (Copper)"], ans: 2 },
+        { q: "4. มีดตัดคาร์ไบด์ (Cemented Carbide) นิยมใช้โลหะใดเป็นตัวประสาน (Binder)?", options: ["เหล็ก (Iron)", "โคบอลต์ (Cobalt)", "อลูมิเนียม (Aluminum)", "แมกนีเซียม (Magnesium)"], ans: 1 },
+        { q: "5. CBN ย่อมาจากอะไร?", options: ["Cubic Boron Nitride", "Carbon Based Nitride", "Ceramic Boron Nitride", "Cobalt Boron Nitride"], ans: 0 },
+        { q: "6. วัสดุชนิดใดมีความแข็งเป็นรองเพียงแค่เพชร และเหมาะสำหรับการกลึงชิ้นงานที่ชุบแข็งมาแล้ว?", options: ["HSS", "เซรามิก (Ceramic)", "เพชรสังเคราะห์ (PCD)", "CBN"], ans: 3 },
+        { q: "7. เหตุใดเพชร (Diamond) จึงไม่เหมาะสำหรับตัดเฉือนเหล็กกล้า (Ferrous metals)?", options: ["เพราะเพชรมีความแข็งน้อยกว่าเหล็ก", "เพราะเกิดปฏิกิริยาทางเคมีกับธาตุคาร์บอนในเหล็ก", "เพราะเพชรเปราะแตกหักง่ายเมื่อเจอเหล็ก", "เพราะความเร็วตัดไม่สูงพอ"], ans: 1 },
+        { q: "8. เซรามิก (Ceramic) มีข้อดีที่เหนือกว่าคาร์ไบด์ในเรื่องใดมากที่สุด?", options: ["ความเหนียว (Toughness)", "ทนความร้อนและการเสียดสีได้สูงกว่ามาก", "ราคาถูกกว่า", "ทนต่อแรงกระแทกได้ดีกว่า"], ans: 1 },
+        
+        // หมวด: การเคลือบผิว (Coatings)
+        { q: "9. กระบวนการเคลือบผิวเครื่องมือตัดแบบ PVD ย่อมาจากอะไร?", options: ["Physical Vapor Deposition", "Polymer Vapor Deposition", "Plasma Vapor Deposition", "Pressure Vapor Deposition"], ans: 0 },
+        { q: "10. กระบวนการเคลือบผิวแบบใดที่ใช้อุณหภูมิสูงกว่า (ประมาณ 1000°C)?", options: ["PVD", "CVD", "ใช้อุณหภูมิเท่ากัน", "ไม่มีข้อถูก"], ans: 1 },
+        { q: "11. สารเคลือบผิว TiN (Titanium Nitride) มักมีสีอะไร?", options: ["สีดำ", "สีเงิน", "สีทอง", "สีเทาเข้ม"], ans: 2 },
+        { q: "12. ข้อใดคือวัตถุประสงค์หลักของการเคลือบผิว (Coating) เครื่องมือตัด?", options: ["เพื่อให้มีดดูสวยงาม", "ลดแรงต้านทานการเสียดสีและยืดอายุการใช้งาน", "เพิ่มความเหนียวให้แกนมีด", "ทำให้ชิ้นงานนิ่มลง"], ans: 1 },
+        { q: "13. การเคลือบผิวแบบหลายชั้น (Multi-layer coating) มีประโยชน์อย่างไร?", options: ["ลดต้นทุนการผลิต", "รวมข้อดีของสารเคลือบแต่ละชั้นเข้าด้วยกัน", "ทำให้ความเร็วตัดลดลง", "ทำให้เหลามีดได้ง่ายขึ้น"], ans: 1 },
+
+        // หมวด: มุมมีดและรูปทรง (Tool Geometry)
+        { q: "14. มุมใดของมีดกลึงที่มีหน้าที่ป้องกันไม่ให้ด้านล่างของมีดเสียดสีกับชิ้นงาน?", options: ["มุมคาย (Rake Angle)", "มุมหลบ (Clearance/Relief Angle)", "มุมรวมคมตัด (Lip Angle)", "มุมเอียงคมตัด (Side Cutting Edge Angle)"], ans: 1 },
+        { q: "15. การใช้มุมคายเป็นบวก (Positive Rake Angle) ส่งผลอย่างไร?", options: ["ทำให้ต้องใช้แรงตัดมากขึ้น", "ลดแรงตัดเฉือน ทำให้ตัดวัสดุเหนียวได้ดี", "ทำให้คมตัดแข็งแรงขึ้นมากที่สุด", "ทำให้เศษตัดขาดเป็นชิ้นเล็กๆ ทันที"], ans: 1 },
+        { q: "16. หากต้องตัดเฉือนวัสดุที่แข็งและเปราะ หรือมีการตัดแบบกระแทก ควรใช้มุมคายแบบใด?", options: ["มุมคายเป็นบวก (Positive)", "มุมคายเป็นลบ (Negative)", "มุมคายเป็นศูนย์ (Zero)", "มุมหลบเป็นศูนย์"], ans: 1 },
+        { q: "17. รัศมีปลายมีด (Nose Radius) ที่ใหญ่ขึ้น ส่งผลอย่างไรต่อการกลึงชิ้นงาน?", options: ["ผิวชิ้นงานจะหยาบขึ้น", "ผิวชิ้นงานจะเรียบเนียนขึ้น", "ลดแรงสะท้านได้อย่างสมบูรณ์", "ไม่ส่งผลต่อผิวงาน"], ans: 1 },
+        { q: "18. ข้อเสียของการใช้มีดกลึงที่มีรัศมีปลายมีด (Nose Radius) ใหญ่เกินไปคืออะไร?", options: ["มีดหักง่าย", "เกิดความร้อนต่ำเกินไป", "ทำให้เกิดการสั่นสะท้าน (Chatter) ได้ง่าย", "ผิวชิ้นงานเกิดรอยไหม้"], ans: 2 },
+        { q: "19. มุมรวมคมตัด (Lip Angle) ของมีดกลึง หาได้จากความสัมพันธ์ใด?", options: ["90° - (มุมคาย + มุมหลบ)", "90° - มุมคาย + มุมหลบ", "180° - มุมหลบ", "มุมคาย + มุมหลบ"], ans: 0 },
+        { q: "20. ในการลับมีดกลึงเกลียวสามเหลี่ยม มุมรวมที่ปลายมีดต้องกางกี่องศา (สำหรับเกลียวเมตริก)?", options: ["55 องศา", "60 องศา", "45 องศา", "90 องศา"], ans: 1 },
+        { q: "21. มุมคมตัดด้านข้าง (Side Cutting Edge Angle) ที่เพิ่มขึ้น มีผลช่วยในเรื่องใด?", options: ["ทำให้มีดบางลง", "กระจายแรงตัดไปบนขอบตัดยาวขึ้น ทำให้ความหนาเศษตัดลดลง", "ทำให้ตัดชิ้นงานได้ลึกขึ้น", "เพิ่มแรงเสียดทานที่ปลายมีด"], ans: 1 },
+
+        // หมวด: กลศาสตร์การตัดเฉือนและวงกลมเมอร์ชานต์ (Mechanics & Merchant's Circle)
+        { q: "22. ในวงกลมเมอร์ชานต์ (Merchant's Circle) แรงใดที่มีทิศทางเดียวกับทิศทางความเร็วตัด?", options: ["Thrust Force (Ft)", "Friction Force (F)", "Cutting Force (Fc)", "Shear Force (Fs)"], ans: 2 },
+        { q: "23. แรงใดในกระบวนการกลึงที่พยายามผลักมีดออกจากชิ้นงานในแนวรัศมี?", options: ["Cutting Force", "Feed Force", "Radial/Thrust Force", "Shear Force"], ans: 2 },
+        { q: "24. อัตราส่วนความหนาของเศษตัด (Chip thickness ratio, r) คำนวณได้อย่างไร?", options: ["ความหนาเศษก่อนตัด (t1) / ความหนาเศษหลังตัด (t2)", "ความหนาเศษหลังตัด (t2) / ความหนาเศษก่อนตัด (t1)", "มุมคาย / มุมเฉือน", "ความเร็วตัด / ความเร็วฟีด"], ans: 0 },
+        { q: "25. อัตราส่วนความหนาของเศษตัด (r) ในการตัดเฉือนโลหะทั่วไป มักมีค่าเป็นอย่างไร?", options: ["มากกว่า 1 เสมอ", "เท่ากับ 1 เสมอ", "น้อยกว่า 1 เสมอ", "ติดลบ"], ans: 2 },
+        { q: "26. มุมเฉือน (Shear Angle) ที่กว้างขึ้น (ใหญ่ขึ้น) ส่งผลอย่างไรต่อแรงตัดเฉือน?", options: ["ทำให้ต้องใช้แรงตัดเฉือน (Fc) ลดลง", "ทำให้ต้องใช้แรงตัดเฉือน (Fc) เพิ่มขึ้น", "ไม่ส่งผลต่อแรงตัดเฉือน", "ทำให้แรงเสียดทานเพิ่มขึ้นทวีคูณ"], ans: 0 },
+        { q: "27. ทฤษฎีของ Merchant สันนิษฐานว่าหน้าตัดของมีดอยู่ในลักษณะใด?", options: ["การตัดแบบ 3 มิติ (Oblique cutting)", "การตัดแบบ 2 มิติ หรือตั้งฉาก (Orthogonal cutting)", "การตัดแบบหมุนรอบตัว", "การตัดด้วยเลเซอร์"], ans: 1 },
+        { q: "28. แรงเสียดทาน (Friction force) บนหน้าคายมีด เกิดขึ้นระหว่างสิ่งใด?", options: ["ด้านล่างมีดกับชิ้นงาน", "เศษตัด (Chip) กับหน้าคายมีด (Rake face)", "ชิ้นงานกับหัวจับ", "ด้ามมีดกับป้อมมีด"], ans: 1 },
+        { q: "29. ชนิดของเศษตัดแบบต่อเนื่อง (Continuous Chip) มักเกิดจากการตัดวัสดุประเภทใด?", options: ["วัสดุเปราะ เช่น เหล็กหล่อ", "วัสดุที่มีความแข็งสูงมาก", "วัสดุเหนียว (Ductile) ตัดที่ความเร็วสูง", "ไม้อัด"], ans: 2 },
+        { q: "30. ปรากฏการณ์ Built-up Edge (BUE) คืออะไร?", options: ["การบิ่นของปลายมีด", "เศษวัสดุเชื่อมติดสะสมที่ปลายคมตัด", "มีดหลอมละลาย", "การที่ชิ้นงานบิดงอ"], ans: 1 },
+        { q: "31. การเกิด Built-up Edge (BUE) สามารถลดลงได้โดยวิธีใด?", options: ["ลดความเร็วตัดลงให้ต่ำที่สุด", "เพิ่มความเร็วตัดและใช้น้ำหล่อเย็น", "ลดมุมคายให้เป็นลบ", "เลิกใช้น้ำหล่อเย็น"], ans: 1 },
+
+        // หมวด: ความเร็วตัด, การป้อน, กำลัง (Speed, Feed, Power)
+        { q: "32. ความเร็วตัด (Cutting Speed, V) ในงานเครื่องมือกลระบบเมตริก นิยมใช้หน่วยใด?", options: ["m/sec", "m/min (เมตรต่อนาที)", "mm/rev", "rpm"], ans: 1 },
+        { q: "33. สูตรการคำนวณความเร็วตัดของเครื่องกลึง คือข้อใด? (เมื่อ D=เส้นผ่านศูนย์กลางมิลลิเมตร, N=รอบต่อนาที)", options: ["V = πDN", "V = πDN / 100", "V = πDN / 1000", "V = DN / 1000"], ans: 2 },
+        { q: "34. ความเร็วรอบ (N) ของเครื่องกลึงมีหน่วยเป็นอะไร?", options: ["เมตร/นาที", "รอบ/นาที (RPM)", "มิลลิเมตร/รอบ", "เรเดียน/วินาที"], ans: 1 },
+        { q: "35. อัตราการป้อน (Feed Rate) ในงานกลึง มีหน่วยมาตรฐานเป็นอะไร?", options: ["mm/min", "mm/rev (มิลลิเมตรต่อรอบ)", "m/min", "m/rev"], ans: 1 },
+        { q: "36. ความลึกของการตัด (Depth of cut, d) ในงานกลึง วัดในทิศทางใด?", options: ["ขนานกับแกนชิ้นงาน", "ทแยงมุมกับแกนชิ้นงาน", "ตั้งฉากกับแกนชิ้นงาน (ตามแนวรัศมี)", "วัดตามเส้นรอบวง"], ans: 2 },
+        { q: "37. อัตราการขจัดเนื้อวัสดุ (Material Removal Rate: MRR) คำนวณจากผลคูณของสิ่งใด?", options: ["V × F × d (ความเร็วตัด × อัตราป้อน × ความลึกตัด)", "V × Fc", "D × N", "กำลังตัด × แรงตัด"], ans: 0 },
+        { q: "38. กำลังที่ใช้ในการตัดเฉือน (Cutting Power) ขึ้นอยู่กับตัวแปรใดเป็นหลัก?", options: ["ความหนาของด้ามมีด", "แรงตัด (Fc) และ ความเร็วตัด (V)", "ความยาวชิ้นงาน", "ชนิดของน้ำหล่อเย็น"], ans: 1 },
+        { q: "39. พลังงานเกือบทั้งหมด (ประมาณ 97-98%) ที่ใช้ในการตัดเฉือนโลหะ ถูกเปลี่ยนไปเป็นสิ่งใด?", options: ["เสียง", "ความร้อน (Heat)", "รังสีอัลตราไวโอเลต", "ไฟฟ้าสถิต"], ans: 1 },
+        { q: "40. ความร้อนส่วนใหญ่ที่เกิดจากการตัดเฉือน จะถูกระบายออกไปทางใดมากที่สุด?", options: ["ตัวชิ้นงาน", "ตัวเครื่องจักร", "ตัวเครื่องมือตัด", "เศษตัด (Chips)"], ans: 3 },
+
+        // หมวด: การกัด (Milling)
+        { q: "41. เครื่องกัด (Milling Machine) ชนิดใดที่แกนเพลา (Spindle) อยู่ในแนวดิ่ง?", options: ["Horizontal Milling Machine", "Vertical Milling Machine", "Universal Milling Machine", "Planer Type Milling"], ans: 1 },
+        { q: "42. การกัดแบบใดที่ทิศทางของฟันตัด หมุนเข้าหาชิ้นงานในทิศทางเดียวกับการป้อน (Feed)?", options: ["Up Milling (การกัดทวน)", "Down Milling (การกัดตาม / Climb Milling)", "Face Milling", "End Milling"], ans: 1 },
+        { q: "43. ข้อดีของการกัดแบบตาม (Climb/Down Milling) คือข้อใด?", options: ["ลดระยะ Backlash ได้เอง", "ผิวงานเรียบกว่าและอายุการใช้งานมีดยาวนานขึ้น", "ชิ้นงานถูกงัดขึ้นทำให้ถอดง่าย", "เหมาะกับเครื่องกัดรุ่นเก่าที่หลวม"], ans: 1 },
+        { q: "44. ดอกกัดชนิดใดที่สามารถตัดเฉือนได้ทั้งด้านข้างและด้านปลาย (เจาะลงดิ่งได้)?", options: ["Slab Mill", "Plain Milling Cutter", "End Mill", "Side and Face Cutter"], ans: 2 },
+        { q: "45. การเพิ่มจำนวนฟันของดอกเอ็นมิล (End Mill) จาก 2 ฟัน เป็น 4 ฟัน มีผลอย่างไร?", options: ["พื้นที่ร่องคายเศษใหญ่ขึ้น", "ลดความแข็งแรงของดอกกัดลง", "ช่วยให้ผิวงานเรียบขึ้น แต่พื้นที่คายเศษลดลง", "ทำให้ต้องลดความเร็วรอบลงครึ่งหนึ่ง"], ans: 2 },
+        
+        // หมวด: การเจาะ (Drilling)
+        { q: "46. มุมจิก (Point Angle) มาตรฐานของดอกสว่านทั่วไปสำหรับเจาะเหล็ก มีค่าเท่าใด?", options: ["90 องศา", "118 องศา", "135 องศา", "150 องศา"], ans: 1 },
+        { q: "47. ร่องเกลียว (Flute) ของดอกสว่าน ทำหน้าที่หลักคืออะไร?", options: ["ช่วยให้ดอกสว่านเบาขึ้น", "คายเศษวัสดุและนำน้ำหล่อเย็นเข้าสู่จุดตัด", "ทำให้ดอกสว่านดูสวยงาม", "ลดเสียงดังขณะเจาะ"], ans: 1 },
+        { q: "48. มุมคมคาย (Rake Angle) ของดอกสว่าน เกิดจากส่วนประกอบใด?", options: ["มุมจิก (Point Angle)", "มุมบิดเกลียว (Helix Angle)", "มุมหลบ (Clearance Angle)", "ระยะขอบเกลียว (Margin)"], ans: 1 },
+        { q: "49. การใช้ดอกสว่านเจาะนำศูนย์ (Center Drill) ก่อนเจาะรูจริง มีจุดประสงค์เพื่ออะไร?", options: ["ขยายขนาดรู", "ป้องกันดอกสว่านหลักเดินหนีศูนย์", "ขัดผิวรูให้เรียบ", "ทำเกลียวใน"], ans: 1 },
+        { q: "50. ลักษณะเศษตัดที่เกิดจากการเจาะเหล็กหล่อ (Cast Iron) มักเป็นแบบใด?", options: ["เป็นเส้นยาวต่อเนื่อง", "เป็นแผ่นกว้างหนา", "เป็นผงหรือเศษสั้นๆ แตกหักง่าย", "เป็นขดสปริงยาวต่อเนื่องกัน"], ans: 2 },
+        
+        // หมวด: การหล่อเย็น (Coolants)
+        { q: "51. หน้าที่หลักของน้ำยาหล่อเย็นในงานกลึงคืออะไร?", options: ["ทำให้ชิ้นงานเงางาม", "ลดความร้อนและหล่อลื่น", "ล้างเศษสนิมออกจากเครื่องจักร", "เพิ่มความแข็งให้วัสดุ"], ans: 1 },
+        { q: "52. น้ำยาหล่อเย็นแบบน้ำมันผสมน้ำ (Emulsion) มักมีลักษณะเป็นอย่างไรเมื่อผสมเสร็จ?", options: ["ใสไม่มีสี", "สีแดงสด", "สีขาวขุ่นคล้ายน้ำนม", "เหนียวข้นเหมือนจาระบี"], ans: 2 },
+        { q: "53. การตัดเฉือนวัสดุใดในข้อต่อไปนี้ ที่มักไม่นิยมใช้น้ำยาหล่อเย็น (สามารถตัดแห้งได้)?", options: ["เหล็กกล้าคาร์บอน", "สแตนเลส (Stainless Steel)", "เหล็กหล่อ (Cast Iron)", "อลูมิเนียม (Aluminum)"], ans: 2 },
+        { q: "54. ส่วนผสมใดที่มักเติมลงในน้ำยาหล่อเย็นเพื่อป้องกันการเน่าเหม็น?", options: ["สารลดแรงตึงผิว", "สารต้านอนุมูลอิสระ", "สารขจัดแบคทีเรีย (Biocide)", "สารเพิ่มฟอง"], ans: 2 },
+        { q: "55. สารหล่อเย็นชนิดใดที่มีคุณสมบัติในการ 'ระบายความร้อน' ได้ดีที่สุด?", options: ["น้ำมันแร่ล้วน (Straight Oil)", "น้ำ (Water)", "ลมเป่า (Air)", "แว็กซ์ (Wax)"], ans: 1 },
+        { q: "56. ข้อเสียของการใช้น้ำยาหล่อเย็นคืออะไร?", options: ["ชิ้นงานเกิดสนิมได้ง่ายหากผสมไม่ได้สัดส่วน", "ทำให้อายุมีดตัดสั้นลง", "ทำให้ต้องใช้ความเร็วตัดต่ำลง", "เกิดเศษตัดแบบต่อเนื่องมากขึ้น"], ans: 0 },
+
+        // หมวด: ซีเอ็นซี (CNC)
+        { q: "57. CNC ในงานเครื่องมือกล ย่อมาจากคำว่าอะไร?", options: ["Computer Network Control", "Central Numerical Computer", "Computer Numerical Control", "Control Number Center"], ans: 2 },
+        { q: "58. รหัส G-code ใดใช้สั่งให้เครื่องมือตัดเคลื่อนที่ด้วย 'ความเร็วสูงสุด' โดยไม่ตัดเฉือน?", options: ["G00", "G01", "G02", "G03"], ans: 0 },
+        { q: "59. รหัส G01 มีความหมายว่าอย่างไร?", options: ["เคลื่อนที่เป็นเส้นโค้งตามเข็มนาฬิกา", "เคลื่อนที่ตัดเป็นเส้นตรงตามอัตราป้อนที่กำหนด (Linear Interpolation)", "หยุดการทำงานของสปินเดิล", "เปลี่ยนทูลอัตโนมัติ"], ans: 1 },
+        { q: "60. รหัสใดที่ใช้สำหรับสั่ง 'เปิดน้ำยาหล่อเย็น' (Coolant ON)?", options: ["M03", "M05", "M08", "M30"], ans: 2 },
+        { q: "61. หากต้องการจบโปรแกรมและกลับไปเริ่มต้นใหม่ ต้องใช้รหัสใด?", options: ["M00", "M01", "M06", "M30"], ans: 3 },
+        { q: "62. เครื่องกัด CNC แบบมาตรฐาน 3 แกน ประกอบด้วยแกนใดบ้าง?", options: ["X, Y, A", "X, Y, Z", "X, Z, C", "U, V, W"], ans: 1 },
+        { q: "63. การหาจุดศูนย์ศูนย์ของชิ้นงาน (Workpiece Zero) ในการตั้งค่าเครื่อง CNC เรียกว่าอะไร?", options: ["Tool Length Offset", "Work Offset Setting", "Machine Home", "Dry Run"], ans: 1 },
+        { q: "64. ข้อดีที่โดดเด่นที่สุดของเครื่อง CNC เมื่อเปรียบเทียบกับเครื่องแมนนวล คือข้อใด?", options: ["เครื่องมีราคาถูกกว่า", "ใช้งานง่าย ไม่ต้องมีความรู้ก็ทำได้", "ผลิตชิ้นงานที่มีความซับซ้อนสูงได้แม่นยำและเหมือนกันทุกชิ้น", "ไม่ต้องใช้ใบมีดในการตัดเฉือน"], ans: 2 },
+
+        // หมวด: วัสดุเครื่องมือตัด (Tool Materials - เพิ่มเติม)
+        { q: "65. วัสดุ PCD (Polycrystalline Diamond) เหมาะสำหรับงานประเภทใดมากที่สุด?", options: ["กลึงชิ้นงานอลูมิเนียมอัลลอยด์", "กัดเหล็กชุบแข็ง", "เจาะเหล็กหล่อ", "กลึงสแตนเลส"], ans: 0 },
+        { q: "66. เซอร์เมท (Cermet) เป็นเครื่องมือตัดที่เกิดจากการผสมกันระหว่างวัสดุกลุ่มใด?", options: ["คาร์บอน กับ เหล็ก", "เซรามิก กับ โลหะ", "พลาสติก กับ โลหะ", "ทังสเตน กับ โคบอลต์"], ans: 1 },
+        { q: "67. เครื่องมือตัดชนิดใดที่ 'ทนความร้อนได้สูงที่สุด' โดยไม่เสียความแข็ง?", options: ["HSS", "Carbide", "Ceramic", "Cermet"], ans: 2 },
+        { q: "68. เหตุใดในทังสเตนคาร์ไบด์ (WC) จึงต้องมีการใส่โลหะ 'โคบอลต์ (Cobalt)' ผสมเข้าไปด้วย?", options: ["เพื่อให้มีดมีสีสันสวยงาม", "เพื่อเพิ่มความแข็งให้มากขึ้นไปอีก", "ทำหน้าที่เป็นตัวประสาน (Binder) และเพิ่มความเหนียว (Toughness)", "เพื่อลดต้นทุนการผลิต"], ans: 2 },
+        { q: "69. หากเครื่องจักรอยู่ในสภาพเก่าและเกิดการสั่นสะท้าน (Chatter) สูง ควรหลีกเลี่ยงการใช้มีดตัดชนิดใดมากที่สุด?", options: ["HSS", "Ceramic (เซรามิก)", "Carbide เคลือบผิว PVD", "High Carbon Steel"], ans: 1 },
+        { q: "70. สารประกอบทังสเตนคาร์ไบด์ (WC) เกิดจากการผสมกันระหว่างธาตุทังสเตน (W) และธาตุใด?", options: ["คาร์บอน (Carbon)", "ไนโตรเจน (Nitrogen)", "โบรอน (Boron)", "ไทเทเนียม (Titanium)"], ans: 0 }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let userAnswers = new Array(questions.length).fill(null); // null = uncompleted, else index of chosen option
+
+    // DOM Elements
+    const questionText = document.getElementById('question-text');
+    const optionsContainer = document.getElementById('options-container');
+    const progressBar = document.getElementById('progress-bar');
+    const progressText = document.getElementById('progress-text');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const finishBtn = document.getElementById('finish-btn');
+    const feedbackArea = document.getElementById('feedback-area');
+    const quizContainer = document.getElementById('quiz-container');
+    const summaryContainer = document.getElementById('summary-container');
+
+    function initQuiz() {
+        currentQuestionIndex = 0;
+        score = 0;
+        userAnswers = new Array(questions.length).fill(null);
+        quizContainer.classList.remove('hidden');
+        summaryContainer.classList.add('hidden');
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const qData = questions[currentQuestionIndex];
+        questionText.textContent = qData.q;
+        
+        // Update Progress
+        const progressPct = ((currentQuestionIndex) / questions.length) * 100;
+        progressBar.style.width = Math.max(progressPct, 2) + '%';
+        progressText.textContent = `ข้อที่ ${currentQuestionIndex + 1} / ${questions.length}`;
+
+        // Clear options & feedback
+        optionsContainer.innerHTML = '';
+        feedbackArea.classList.add('hidden');
+        feedbackArea.className = 'hidden mb-6 p-4 rounded-2xl text-center font-bold animate-fade-in text-lg md:text-xl shadow-sm border-2';
+
+        const isAnswered = userAnswers[currentQuestionIndex] !== null;
+        const userAnswerIndex = userAnswers[currentQuestionIndex];
+
+        // Render Options
+        qData.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = `option-btn w-full text-left p-4 rounded-2xl border-2 flex items-center justify-between group
+                ${isAnswered ? 'cursor-default' : 'hover:bg-purple-50 hover:border-purple-400 bg-white border-slate-200 shadow-sm'}`;
+            
+            let htmlContent = `<span class="text-slate-700 group-hover:text-purple-800 font-medium text-base md:text-lg">${opt}</span>`;
+            
+            // Apply styling if already answered
+            if (isAnswered) {
+                if (index === qData.ans) {
+                    // Correct Option
+                    btn.classList.add('bg-green-50', 'border-green-500', 'shadow-md');
+                    btn.classList.remove('bg-white', 'border-slate-200');
+                    htmlContent = `<span class="text-green-700 font-bold text-base md:text-lg">${opt}</span>
+                                   <div class="bg-green-500 text-white rounded-full p-1"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg></div>`;
+                } else if (index === userAnswerIndex) {
+                    // Wrong Option selected by user
+                    btn.classList.add('bg-rose-50', 'border-rose-400');
+                    btn.classList.remove('bg-white', 'border-slate-200');
+                    htmlContent = `<span class="text-rose-600 font-medium text-base md:text-lg">${opt}</span>
+                                   <div class="bg-rose-500 text-white rounded-full p-1"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path></svg></div>`;
+                } else {
+                    // Unselected options
+                    btn.classList.add('opacity-40');
+                }
+                btn.disabled = true;
+            } else {
+                btn.onclick = () => handleSelectOption(index);
+            }
+
+            btn.innerHTML = htmlContent;
+            optionsContainer.appendChild(btn);
+        });
+
+        // Show Feedback if answered
+        if (isAnswered) {
+            feedbackArea.classList.remove('hidden');
+            if (userAnswerIndex === qData.ans) {
+                feedbackArea.classList.add('bg-green-100', 'text-green-800', 'border-green-300');
+                feedbackArea.textContent = '🔥 ถูกต้องงง! สุดยอดไปเลย';
+            } else {
+                feedbackArea.classList.add('bg-rose-100', 'text-rose-800', 'border-rose-300');
+                feedbackArea.textContent = '🥺 ผิดอ่ะ! คำตอบคือ: ' + qData.options[qData.ans];
+            }
+        }
+
+        updateButtons();
+    }
+
+    function handleSelectOption(index) {
+        if (userAnswers[currentQuestionIndex] !== null) return;
+        
+        userAnswers[currentQuestionIndex] = index;
+        if (index === questions[currentQuestionIndex].ans) {
+            score++;
+        }
+        renderQuestion(); // Re-render to show feedback
+    }
+
+    function updateButtons() {
+        // Prev button
+        if (currentQuestionIndex > 0) {
+            prevBtn.classList.remove('hidden');
+        } else {
+            prevBtn.classList.add('hidden');
+        }
+
+        // Next / Finish button
+        const isAnswered = userAnswers[currentQuestionIndex] !== null;
+        
+        if (currentQuestionIndex < questions.length - 1) {
+            nextBtn.classList.toggle('hidden', !isAnswered);
+            finishBtn.classList.add('hidden');
+        } else {
+            nextBtn.classList.add('hidden');
+            finishBtn.classList.toggle('hidden', !isAnswered);
+        }
+    }
+
+    function prevQuestion() {
+        if (currentQuestionIndex > 0) {
+            currentQuestionIndex--;
+            renderQuestion();
+        }
+    }
+
+    function nextQuestion() {
+        if (currentQuestionIndex < questions.length - 1) {
+            currentQuestionIndex++;
+            renderQuestion();
+        }
+    }
+
+    function showSummary() {
+        quizContainer.classList.add('hidden');
+        summaryContainer.classList.remove('hidden');
+        
+        document.getElementById('final-score').textContent = score;
+        const msgEl = document.getElementById('summary-message');
+        
+        const percent = (score / questions.length) * 100;
+        if (percent === 100) {
+            msgEl.innerHTML = "✨ ระดับเทพเจ้า! ✨<br>คุณคือปรมาจารย์ด้านเครื่องมือกลตัวจริง!";
+            msgEl.className = "text-xl md:text-2xl font-bold mb-8 text-transparent bg-clip-text bg-gradient-to-r from-green-500 to-emerald-700 px-4";
+        } else if (percent >= 80) {
+            msgEl.innerHTML = "🔥 โคตรตึง! 🔥<br>พื้นฐานแน่นปึ้ก ว่าที่วิศวกร/ช่างมือโปร!";
+            msgEl.className = "text-xl md:text-2xl font-bold mb-8 text-transparent bg-clip-text bg-gradient-to-r from-purple-500 to-indigo-600 px-4";
+        } else if (percent >= 50) {
+            msgEl.innerHTML = "👍 ชิวๆ ผ่านเกณฑ์! 👍<br>แต่ถ้าทบทวนอีกนิดรับรองว่าปังกว่านี้แน่!";
+            msgEl.className = "text-xl md:text-2xl font-bold mb-8 text-amber-500 px-4";
+        } else {
+            msgEl.innerHTML = "😅 ไม่เป็นไร เอาใหม่! 😅<br>ข้อสอบมันแกง ลืมอ่านตรงไหนไป ลองทบทวนดูน้า";
+            msgEl.className = "text-xl md:text-2xl font-bold mb-8 text-rose-500 px-4";
+        }
+
+        // Fill progress bar to 100% just for visual completion
+        progressBar.style.width = '100%';
+    }
+
+    function restartQuiz() {
+        initQuiz();
+    }
+
+    // Start
+    window.onload = initQuiz;
+</script>
+
+<style>
+    /* Custom simple animation */
+    @keyframes fade-in {
+        from { opacity: 0; transform: translateY(-5px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+        animation: fade-in 0.3s ease-out forwards;
+    }
+</style>
+</body>
+</html>
